@@ -1,3 +1,4 @@
+
 package com.buddy.reminder.ui
 
 import androidx.compose.foundation.layout.*
@@ -200,7 +201,7 @@ private fun HomeTabContent(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 contentPadding = PaddingValues(bottom = 20.dp)
             ) {
-                items(events, key = { it.id }) { event ->
+                items(events) { event ->
                     ReminderCard(event = event, onDelete = { onDeleteEvent(event) })
                 }
             }
@@ -260,7 +261,7 @@ private fun CalendarTabContent(
                             modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
                         )
                     }
-                    items(dayEvents, key = { it.id }) { event ->
+                    items(dayEvents) { event ->
                         ReminderCard(event = event, onDelete = { onDeleteEvent(event) })
                     }
                 }
@@ -314,7 +315,7 @@ private fun SettingsTabContent(modifier: Modifier = Modifier) {
                     )
                 }
 
-                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+                Divider(modifier = Modifier.padding(vertical = 12.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
