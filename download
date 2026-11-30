@@ -1,5 +1,0 @@
-app/src/main/assets/gemini_key.txt
-build/
-.gradle/
-local.properties
-*.apk
