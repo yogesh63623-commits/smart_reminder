@@ -26,13 +26,4 @@ class BufferSettings(context: Context) {
     var voiceAlertsEnabled: Boolean
         get() = prefs.getBoolean("voice_alerts", true)
         set(value) = prefs.edit().putBoolean("voice_alerts", value).apply()
-
-    /** True while the user wants "Hey Jarvis" listening on (cleared when they stop it). */
-    var wakeServiceActive: Boolean
-        get() = prefs.getBoolean("wake_service_active", false)
-        set(value) = prefs.edit().putBoolean("wake_service_active", value).apply()
-
-    var wakeWordEnabled: Boolean
-        get() = prefs.getBoolean("wake_word", true)
-        set(value) = prefs.edit().putBoolean("wake_word", value).apply()
 }

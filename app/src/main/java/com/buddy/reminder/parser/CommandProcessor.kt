@@ -15,6 +15,9 @@ import java.util.Locale
  * transcript -> parse (Gemini, then offline regex) -> save to Room -> schedule alarm
  * -> returns the sentence Jarvis should speak back.
  */
+/** What the voice flow needs after a command: the sentence to speak and the saved row. */
+data class CommandResult(val reply: String, val event: ReminderEvent)
+
 class CommandProcessor(context: Context) {
 
     private val app = context.applicationContext
@@ -22,9 +25,12 @@ class CommandProcessor(context: Context) {
     private val gemini = GeminiApiClient(app)
     private val settings = BufferSettings(app)
 
-    suspend fun process(transcript: String, source: String = "voice"): String {
+    suspend fun process(transcript: String, source: String = "voice"): String =
+        processDetailed(transcript, source).reply
+
+    suspend fun processDetailed(transcript: String, source: String = "voice"): CommandResult {
         val text = transcript.trim()
-        if (text.isBlank()) return "Sorry, I didn't catch that."
+        require(text.isNotBlank()) { "Empty transcript" }
 
         val now = ZonedDateTime.now()
         val buffers = settings.all()
@@ -49,7 +55,7 @@ class CommandProcessor(context: Context) {
         val saved = event.copy(id = id)
         if (saved.hasAlarm) AlarmScheduler.schedule(app, saved)
 
-        return confirmation(parsed, now)
+        return CommandResult(confirmation(parsed, now), saved)
     }
 
     private fun confirmation(p: ParsedEvent, now: ZonedDateTime): String {

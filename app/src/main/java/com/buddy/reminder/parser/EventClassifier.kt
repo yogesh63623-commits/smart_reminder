@@ -116,11 +116,15 @@ object EventClassifier {
         if (eventAt == null) {
             return ParsedEvent(title, category, nowMs, 0L, details, 0, false)
         }
-        val buffer = buffers[category] ?: category.defaultBufferMins
+        var buffer = buffers[category] ?: category.defaultBufferMins
         val eventMs = eventAt.toInstant().toEpochMilli()
         var alarm = eventMs - buffer * 60_000L
         var trimmed = false
-        if (alarm <= nowMs) {
+        if (alarm <= nowMs && category == EventCategory.GENERAL && eventMs > nowMs) {
+            // "Call mom in 10 minutes": a plain task fires at the time the user said, not early.
+            alarm = eventMs
+            buffer = 0
+        } else if (alarm <= nowMs) {
             alarm = nowMs + 5_000L
             trimmed = buffer > 0
         }
