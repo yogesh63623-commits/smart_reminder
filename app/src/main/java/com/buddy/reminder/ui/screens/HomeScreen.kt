@@ -106,7 +106,7 @@ fun HomeScreen(
             if (events.isEmpty()) {
                 item { EmptyState("Nothing here yet. Tap the mic and say “Remind me to call Mom in 10 minutes”.") }
             } else {
-                if (todays.isNotEmpty()) eventSection("TODAY'S PRIORITY SCHEDULE", todays, onEventClick)
+                if (todays.isNotEmpty()) eventSection("TODAY'S PRIORITY SCHEDULE", todays, onEventClick, live = true)
                 else item { Column { SectionHeader("TODAY'S PRIORITY SCHEDULE", Modifier.padding(top = 12.dp)); EmptyLine("No reminders for today.") } }
                 if (later.isNotEmpty()) eventSection("COMING UP", later, onEventClick)
                 if (notes.isNotEmpty()) eventSection("NOTES", notes, onEventClick)
@@ -116,9 +116,14 @@ fun HomeScreen(
     }
 }
 
-private fun LazyListScope.eventSection(title: String, list: List<ReminderEvent>, onClick: (ReminderEvent) -> Unit) {
+private fun LazyListScope.eventSection(
+    title: String,
+    list: List<ReminderEvent>,
+    onClick: (ReminderEvent) -> Unit,
+    live: Boolean = false
+) {
     item(key = "h_$title") { SectionHeader(title, Modifier.padding(top = 12.dp)) }
-    items(list, key = { "${title}_${it.id}" }) { EventCard(it, onClick = { onClick(it) }) }
+    items(list, key = { "${title}_${it.id}" }) { EventCard(it, onClick = { onClick(it) }, live = live) }
 }
 
 @Composable

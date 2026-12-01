@@ -33,6 +33,9 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -133,6 +136,26 @@ fun JarvisSearchBar(value: String, onChange: (String) -> Unit, modifier: Modifie
     }
 }
 
+/**
+ * Ticking pill: "in 14m 22s" until the alert, "Due now" from the alert until the event time,
+ * then "Passed". Only this pill recomposes every second.
+ */
+@Composable
+fun CountdownPill(alarmTs: Long, eventTs: Long, modifier: Modifier = Modifier) {
+    val now by produceState(initialValue = System.currentTimeMillis(), alarmTs, eventTs) {
+        while (true) {
+            value = System.currentTimeMillis()
+            delay(1_000L)
+        }
+    }
+    val text = when {
+        now < alarmTs -> "in " + EventFormat.countdown(alarmTs - now)
+        now < maxOf(eventTs, alarmTs + 60_000L) -> "Due now"
+        else -> "Passed"
+    }
+    AlertPill(text, modifier)
+}
+
 /** Small outlined pill, e.g. "Alert 3h early (3:00 PM)". */
 @Composable
 fun AlertPill(text: String, modifier: Modifier = Modifier, icon: ImageVector? = Icons.Filled.NotificationsActive) {
@@ -172,7 +195,7 @@ fun IconTile(icon: ImageVector, size: Dp = 44.dp, round: Boolean = false, modifi
 
 /** Reminder / note card (Figma "card-action"). */
 @Composable
-fun EventCard(event: ReminderEvent, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun EventCard(event: ReminderEvent, onClick: () -> Unit, modifier: Modifier = Modifier, live: Boolean = false) {
     val c = Jarvis.colors
     val shape = RoundedCornerShape(20.dp)
     val alert = EventFormat.alertText(event)
@@ -213,7 +236,8 @@ fun EventCard(event: ReminderEvent, onClick: () -> Unit, modifier: Modifier = Mo
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (event.isCustomCategory) AlertPill(event.categoryLabel, icon = null)
-                if (alert != null) AlertPill(alert)
+                if (live && event.hasAlarm && !event.isDone) CountdownPill(event.alarmTimestamp, event.eventTimestamp)
+                else if (alert != null) AlertPill(alert)
                 if (event.isDone) AlertPill("Done", icon = null)
             }
         }

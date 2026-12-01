@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -102,7 +104,11 @@ fun SettingsScreen(
                     icon = Icons.Filled.Bookmark,
                     label = rule.name,
                     minutes = rule.minutes,
-                    onClick = { dialog = RuleDialogState.Custom(rule) }
+                    onClick = { dialog = RuleDialogState.Custom(rule) },
+                    onDelete = {
+                        settings.deleteCustom(rule.name)
+                        customRules = settings.customRules()
+                    }
                 )
             }
             Spacer(Modifier.height(4.dp))
@@ -178,7 +184,13 @@ private sealed interface RuleDialogState {
 }
 
 @Composable
-private fun RuleRow(icon: ImageVector, label: String, minutes: Int, onClick: () -> Unit) {
+private fun RuleRow(
+    icon: ImageVector,
+    label: String,
+    minutes: Int,
+    onClick: () -> Unit,
+    onDelete: (() -> Unit)? = null
+) {
     val c = Jarvis.colors
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp),
@@ -188,6 +200,11 @@ private fun RuleRow(icon: ImageVector, label: String, minutes: Int, onClick: () 
         Spacer(Modifier.width(12.dp))
         Text(label, color = c.textPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
         AlertPill("${EventFormat.longBuffer(minutes)}${if (minutes > 0) " early" else ""}", icon = null)
+        if (onDelete != null) {
+            IconButton(onClick = onDelete, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Filled.Delete, contentDescription = "Delete rule", tint = Color(0xFFD93025))
+            }
+        }
     }
 }
 

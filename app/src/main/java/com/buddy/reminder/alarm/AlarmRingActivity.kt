@@ -10,6 +10,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.animate
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -31,7 +32,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
@@ -49,8 +49,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import com.buddy.reminder.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -151,9 +152,13 @@ private fun AlarmScreen(ring: RingData, is24Hour: Boolean, onSnooze: () -> Unit,
         Spacer(Modifier.height(56.dp))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Alarm, contentDescription = null, tint = Orange, modifier = Modifier.size(24.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Alarm", color = Orange, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Image(
+                painter = painterResource(R.drawable.ic_jarvis_logo),
+                contentDescription = "Jarvis",
+                modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp))
+            )
+            Spacer(Modifier.width(10.dp))
+            Text("Jarvis", color = Orange, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         }
 
         Row(verticalAlignment = Alignment.Bottom) {
@@ -189,7 +194,7 @@ private fun AlarmScreen(ring: RingData, is24Hour: Boolean, onSnooze: () -> Unit,
                 .clickable(onClick = onSnooze),
             contentAlignment = Alignment.Center
         ) {
-            Text("Snooze", color = Color.Black, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("Remind me after ${AlarmRingService.SNOOZE_MINS}mins", color = Color.Black, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
 
         Spacer(Modifier.height(20.dp))

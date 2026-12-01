@@ -18,7 +18,11 @@ import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.core.app.NotificationCompat
+import com.buddy.reminder.data.AppDatabase
 import com.buddy.reminder.data.ReminderEvent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -105,6 +109,14 @@ class AlarmRingService : Service() {
                 eventTimestamp = ring.eventTs, alarmTimestamp = at, details = ring.details
             )
         )
+        // Keep the saved reminder in step with the new alert time (Home / Schedule show it).
+        val app = applicationContext
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val dao = AppDatabase.get(app).reminderDao()
+                dao.getById(ring.id)?.let { dao.update(it.copy(alarmTimestamp = at, isDone = false)) }
+            } catch (_: Exception) { }
+        }
         stopRinging(ring.id.toInt())
     }
 
@@ -169,7 +181,7 @@ class AlarmRingService : Service() {
         const val EXTRA_LINE = "extra_line"
         const val EXTRA_FIRE_TS = "extra_fire_ts"
         const val CHANNEL_ID = "jarvis_alarm"
-        const val SNOOZE_MINS = 10
+        const val SNOOZE_MINS = 15
         private const val MAX_RING_MS = 60_000L
 
         private val mutableRinging = MutableStateFlow(false)
@@ -218,7 +230,7 @@ class AlarmRingService : Service() {
                 .setAutoCancel(false)
                 .setContentIntent(screen)
                 .setFullScreenIntent(screen, true)
-                .addAction(0, "Snooze", serviceAction(ctx, ring, ACTION_SNOOZE))
+                .addAction(0, "Remind in $SNOOZE_MINS min", serviceAction(ctx, ring, ACTION_SNOOZE))
                 .addAction(0, "Stop", serviceAction(ctx, ring, ACTION_DISMISS))
                 .setDeleteIntent(serviceAction(ctx, ring, ACTION_DISMISS))
                 .build()

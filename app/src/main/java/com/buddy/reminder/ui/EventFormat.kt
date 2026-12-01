@@ -51,6 +51,21 @@ object EventFormat {
         }
     }
 
+    /** Remaining time: "22s", "14m 22s", "2h 5m", "1d 3h". */
+    fun countdown(remainingMs: Long): String {
+        val total = (remainingMs.coerceAtLeast(0L) + 999) / 1000     // round up so it never shows 0s early
+        val d = total / 86_400
+        val h = (total % 86_400) / 3_600
+        val m = (total % 3_600) / 60
+        val sec = total % 60
+        return when {
+            d > 0 -> "${d}d ${h}h"
+            h > 0 -> "${h}h ${m}m"
+            m > 0 -> "${m}m ${sec}s"
+            else -> "${sec}s"
+        }
+    }
+
     /** "3 hrs", "1 hr", "45 mins", "1 min": used in the Settings rule pills. */
     fun longBuffer(min: Int): String {
         if (min <= 0) return "At event time"
