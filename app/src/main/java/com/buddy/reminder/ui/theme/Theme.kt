@@ -1,8 +1,6 @@
 package com.buddy.reminder.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -12,8 +10,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /**
- * Light = the Figma frames (white surface, blue accent).
- * Dark  = the neon variant that matches the JARVIS logo (deep indigo, violet + cyan glow).
+ * White mail-style palette from the Figma frames (white surface, blue accent).
  */
 @Immutable
 data class JarvisPalette(
@@ -60,28 +57,6 @@ val LightPalette = JarvisPalette(
     success = Color(0xFF1E8E5A)
 )
 
-val DarkPalette = JarvisPalette(
-    isDark = true,
-    background = Color(0xFF0B0A17),
-    card = Color(0xFF15142A),
-    cardBorder = Color(0xFF2A2848),
-    primary = Color(0xFF8B5CF6),
-    onPrimary = Color(0xFFFFFFFF),
-    accent = Color(0xFF38BDF8),
-    section = Color(0xFF38BDF8),
-    tile = Color(0xFF221F45),
-    tileBorder = Color(0xFF3B3770),
-    pillBg = Color(0xFF1E1B3F),
-    pillBorder = Color(0xFF4C45A0),
-    pillText = Color(0xFFC4B5FD),
-    textPrimary = Color(0xFFF1F0FF),
-    textMuted = Color(0xFFA19EC4),
-    divider = Color(0xFF25234A),
-    navBg = Color(0xFF100F22),
-    searchBg = Color(0xFF15142A),
-    success = Color(0xFF4ADE80)
-)
-
 val LocalPalette = staticCompositionLocalOf { LightPalette }
 
 /** Shorthand: `Jarvis.colors.primary` inside any composable. */
@@ -90,26 +65,17 @@ object Jarvis {
         @Composable @ReadOnlyComposable get() = LocalPalette.current
 }
 
+/** Always the white, mail-style theme (no dark mode). */
 @Composable
-fun JarvisTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    val p = if (dark) DarkPalette else LightPalette
-    val scheme = if (dark) {
-        darkColorScheme(
-            primary = p.primary, onPrimary = p.onPrimary,
-            background = p.background, onBackground = p.textPrimary,
-            surface = p.card, onSurface = p.textPrimary,
-            surfaceVariant = p.card, onSurfaceVariant = p.textMuted,
-            outline = p.cardBorder
-        )
-    } else {
-        lightColorScheme(
-            primary = p.primary, onPrimary = p.onPrimary,
-            background = p.background, onBackground = p.textPrimary,
-            surface = p.background, onSurface = p.textPrimary,
-            surfaceVariant = p.card, onSurfaceVariant = p.textMuted,
-            outline = p.cardBorder
-        )
-    }
+fun JarvisTheme(content: @Composable () -> Unit) {
+    val p = LightPalette
+    val scheme = lightColorScheme(
+        primary = p.primary, onPrimary = p.onPrimary,
+        background = p.background, onBackground = p.textPrimary,
+        surface = p.background, onSurface = p.textPrimary,
+        surfaceVariant = p.card, onSurfaceVariant = p.textMuted,
+        outline = p.cardBorder
+    )
     CompositionLocalProvider(LocalPalette provides p) {
         MaterialTheme(colorScheme = scheme, content = content)
     }

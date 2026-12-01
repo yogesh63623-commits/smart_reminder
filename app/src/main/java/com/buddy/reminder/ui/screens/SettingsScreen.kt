@@ -19,8 +19,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -55,7 +53,6 @@ fun SettingsScreen(
     val c = Jarvis.colors
     val ctx = LocalContext.current
     val settings = remember { BufferSettings(ctx) }
-    var voiceAlerts by remember { mutableStateOf(settings.voiceAlertsEnabled) }
     var buffers by remember { mutableStateOf(settings.all()) }
     var editing by remember { mutableStateOf<EventCategory?>(null) }
 
@@ -67,15 +64,6 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text("Jarvis Settings", color = c.textPrimary, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-
-        SettingsCard {
-            ToggleRow(
-                title = "Spoken alarm alerts",
-                subtitle = "Read the reminder aloud when its alarm fires",
-                checked = voiceAlerts,
-                onChange = { voiceAlerts = it; settings.voiceAlertsEnabled = it }
-            )
-        }
 
         SettingsCard {
             SectionHeader("PERMISSIONS")
@@ -114,7 +102,7 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                "Tap a rule to change it. Applies to new reminders.",
+                "Tap a rule to set minutes or hours. Applies to new reminders.",
                 color = c.textMuted,
                 fontSize = 12.sp
             )
@@ -125,29 +113,59 @@ fun SettingsScreen(
     }
 
     editing?.let { cat ->
-        var text by remember(cat) { mutableStateOf((buffers[cat] ?: cat.defaultBufferMins).toString()) }
+        val current = buffers[cat] ?: cat.defaultBufferMins
+        var hours by remember(cat) { mutableStateOf(current > 0 && current % 60 == 0) }
+        var text by remember(cat) {
+            mutableStateOf((if (current > 0 && current % 60 == 0) current / 60 else current).toString())
+        }
         AlertDialog(
             onDismissRequest = { editing = null },
-            title = { Text("${EventFormat.ruleLabel(cat)} alert") },
+            containerColor = c.background,
+            title = { Text("${EventFormat.ruleLabel(cat)} alert", color = c.textPrimary) },
             text = {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { v -> text = v.filter { it.isDigit() }.take(4) },
-                    label = { Text("Minutes before the event") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = text,
+                        onValueChange = { v -> text = v.filter { it.isDigit() }.take(4) },
+                        label = { Text(if (hours) "Hours before the event" else "Minutes before the event") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        UnitChip("Minutes", !hours) { hours = false }
+                        UnitChip("Hours", hours) { hours = true }
+                    }
+                    Text("0 = alert exactly at the event time. Max 24 hours.", color = c.textMuted, fontSize = 12.sp)
+                }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    settings.setBuffer(cat, text.toIntOrNull() ?: cat.defaultBufferMins)
+                    val n = text.toIntOrNull() ?: 0
+                    settings.setBuffer(cat, if (hours) n * 60 else n)
                     buffers = settings.all()
                     editing = null
-                }) { Text("Save") }
+                }) { Text("Save", color = c.primary) }
             },
-            dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel", color = c.textMuted) } }
         )
     }
+}
+
+@Composable
+private fun UnitChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val c = Jarvis.colors
+    Text(
+        label,
+        color = if (selected) c.onPrimary else c.primary,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (selected) c.primary else c.pillBg)
+            .border(1.dp, if (selected) c.primary else c.pillBorder, RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 8.dp)
+    )
 }
 
 @Composable
@@ -167,28 +185,6 @@ private fun SettingsCard(content: @Composable () -> Unit) {
 @Composable
 private fun Divider() {
     Box(Modifier.fillMaxWidth().height(1.dp).background(Jarvis.colors.divider))
-}
-
-@Composable
-private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    val c = Jarvis.colors
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(title, color = c.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, color = c.textMuted, fontSize = 13.sp)
-        }
-        Switch(
-            checked = checked,
-            onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = c.onPrimary,
-                checkedTrackColor = c.primary,
-                uncheckedThumbColor = c.textMuted,
-                uncheckedTrackColor = c.card,
-                uncheckedBorderColor = c.cardBorder
-            )
-        )
-    }
 }
 
 @Composable

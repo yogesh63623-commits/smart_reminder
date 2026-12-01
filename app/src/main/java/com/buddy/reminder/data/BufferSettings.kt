@@ -2,7 +2,7 @@ package com.buddy.reminder.data
 
 import android.content.Context
 
-/** User-customizable lead-time buffers + voice alert toggle (backs the Settings tab). */
+/** User-customizable lead-time buffers (minutes; the UI also lets you enter hours) (backs the Settings tab). */
 class BufferSettings(context: Context) {
 
     private val prefs = context.applicationContext
@@ -22,8 +22,4 @@ class BufferSettings(context: Context) {
         EventCategory.values().forEach { e.remove("buf_${it.name}") }
         e.apply()
     }
-
-    var voiceAlertsEnabled: Boolean
-        get() = prefs.getBoolean("voice_alerts", true)
-        set(value) = prefs.edit().putBoolean("voice_alerts", value).apply()
 }

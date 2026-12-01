@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Light by default; values-night/themes.xml switches to the dark variant. -->
+    <!-- White only (no night variant). -->
     <style name="Theme.Jarvis" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/jarvis_window_bg</item>
         <item name="android:colorBackground">@color/jarvis_window_bg</item>
