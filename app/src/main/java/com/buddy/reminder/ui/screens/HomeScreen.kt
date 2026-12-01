@@ -57,7 +57,7 @@ fun HomeScreen(
     val matches = if (searching) {
         events.filter {
             it.title.lowercase().contains(q) || it.details.lowercase().contains(q) ||
-                it.categoryEnum.label.lowercase().contains(q)
+                it.categoryLabel.lowercase().contains(q)
         }.sortedByDescending { it.eventTimestamp }
     } else emptyList()
 

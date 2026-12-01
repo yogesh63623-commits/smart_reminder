@@ -4,6 +4,7 @@ import android.content.Context
 import com.buddy.reminder.alarm.AlarmScheduler
 import com.buddy.reminder.data.AppDatabase
 import com.buddy.reminder.data.BufferSettings
+import com.buddy.reminder.data.Priority
 import com.buddy.reminder.data.ReminderEvent
 import java.time.Instant
 import java.time.ZoneId
@@ -42,10 +43,25 @@ class CommandProcessor(context: Context) {
         }
         if (parsed == null) parsed = EventClassifier.classify(text, buffers, now)
 
+        // A rule the user added (e.g. "Birthday", "Gym") takes over when its name is in the sentence.
+        val custom = settings.matchCustomRule(text)
+        if (custom != null && parsed.alarmTimestamp > 0L) {
+            val nowMs = now.toInstant().toEpochMilli()
+            var alarm = parsed.eventTimestamp - custom.minutes * 60_000L
+            var trimmed = false
+            if (alarm <= nowMs) {
+                alarm = nowMs + 5_000L
+                trimmed = custom.minutes > 0
+            }
+            parsed = parsed.copy(alarmTimestamp = alarm, bufferMinutes = custom.minutes, bufferTrimmed = trimmed)
+        }
+        val categoryName = custom?.name ?: parsed.category.name
+        val priorityName = if (custom != null) Priority.MEDIUM.name else parsed.category.priority.name
+
         val event = ReminderEvent(
             title = parsed.title,
-            category = parsed.category.name,
-            priority = parsed.category.priority.name,
+            category = categoryName,
+            priority = priorityName,
             eventTimestamp = parsed.eventTimestamp,
             alarmTimestamp = parsed.alarmTimestamp,
             details = parsed.details,

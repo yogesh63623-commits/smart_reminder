@@ -71,7 +71,19 @@
             </intent-filter>
         </receiver>
 
-        <!-- Looping alarm sound until Dismiss -->
+        <!-- Full-screen alarm over the lock screen (Snooze / slide to stop) -->
+        <activity
+            android:name=".alarm.AlarmRingActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Jarvis.Alarm"
+            android:turnScreenOn="true" />
+
+        <!-- Looping alarm sound until Stop / Snooze -->
         <service
             android:name=".alarm.AlarmRingService"
             android:exported="false"

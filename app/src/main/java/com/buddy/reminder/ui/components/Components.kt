@@ -209,9 +209,10 @@ fun EventCard(event: ReminderEvent, onClick: () -> Unit, modifier: Modifier = Mo
                 )
             }
         }
-        if (alert != null || event.isDone) {
+        if (alert != null || event.isDone || event.isCustomCategory) {
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (event.isCustomCategory) AlertPill(event.categoryLabel, icon = null)
                 if (alert != null) AlertPill(alert)
                 if (event.isDone) AlertPill("Done", icon = null)
             }

@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -124,7 +126,16 @@ fun JarvisApp(resumeTick: Int, askMicOnOpen: Boolean) {
                         onAllowMic = allowMic,
                         onAllowExactAlarms = allowExact
                     )
-                    1 -> CalendarScreen(events = events, onEventClick = { selected = it })
+                    1 -> CalendarScreen(
+                        events = events,
+                        onEventClick = { selected = it },
+                        onDelete = { e ->
+                            scope.launch {
+                                AlarmScheduler.cancel(ctx, e.id)
+                                dao.deleteById(e.id)
+                            }
+                        }
+                    )
                     else -> SettingsScreen(
                         permissions = permissions,
                         onAllowNotifications = allowNotifications,
@@ -144,32 +155,53 @@ fun JarvisApp(resumeTick: Int, askMicOnOpen: Boolean) {
     }
 
     selected?.let { e ->
+        var title by remember(e.id) { mutableStateOf(e.title) }
+        var details by remember(e.id) { mutableStateOf(e.details) }
         AlertDialog(
             onDismissRequest = { selected = null },
-            title = { Text(e.title) },
-            text = { Text("${EventFormat.subtitle(e)}${EventFormat.alertText(e)?.let { "\n$it" } ?: ""}") },
+            containerColor = c.background,
+            title = { Text("Details", color = c.textPrimary) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = title, onValueChange = { title = it },
+                        label = { Text("Title") }, singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = details, onValueChange = { details = it },
+                        label = { Text("Notes") }, maxLines = 4
+                    )
+                    Text(
+                        "${e.categoryLabel} · ${EventFormat.subtitle(e)}${EventFormat.alertText(e)?.let { "\n$it" } ?: ""}",
+                        color = c.textMuted
+                    )
+                    TextButton(onClick = {
+                        selected = null
+                        scope.launch {
+                            val nowDone = !e.isDone
+                            dao.setDone(e.id, nowDone)
+                            if (nowDone) AlarmScheduler.cancel(ctx, e.id)
+                            else if (e.hasAlarm && e.alarmTimestamp > System.currentTimeMillis()) {
+                                AlarmScheduler.schedule(ctx, e.copy(isDone = false))
+                            }
+                        }
+                    }) { Text(if (e.isDone) "Mark not done" else "Mark done", color = c.primary) }
+                    Text("Swipe a card in Schedule to delete it.", color = c.textMuted)
+                }
+            },
             confirmButton = {
                 TextButton(onClick = {
                     selected = null
                     scope.launch {
-                        val nowDone = !e.isDone
-                        dao.setDone(e.id, nowDone)
-                        if (nowDone) AlarmScheduler.cancel(ctx, e.id)
-                        else if (e.hasAlarm && e.alarmTimestamp > System.currentTimeMillis()) {
-                            AlarmScheduler.schedule(ctx, e.copy(isDone = false))
+                        val updated = e.copy(title = title.trim().ifBlank { e.title }, details = details.trim())
+                        dao.update(updated)
+                        if (updated.hasAlarm && !updated.isDone && updated.alarmTimestamp > System.currentTimeMillis()) {
+                            AlarmScheduler.schedule(ctx, updated)   // refresh the title the alarm will show
                         }
                     }
-                }) { Text(if (e.isDone) "Mark not done" else "Mark done") }
+                }) { Text("Save", color = c.primary) }
             },
-            dismissButton = {
-                TextButton(onClick = {
-                    selected = null
-                    scope.launch {
-                        AlarmScheduler.cancel(ctx, e.id)
-                        dao.deleteById(e.id)
-                    }
-                }) { Text("Delete") }
-            }
+            dismissButton = { TextButton(onClick = { selected = null }) { Text("Close", color = c.textMuted) } }
         )
     }
 }

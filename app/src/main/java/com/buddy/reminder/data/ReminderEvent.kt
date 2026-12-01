@@ -33,6 +33,15 @@ enum class EventCategory(
         fun fromName(name: String?): EventCategory =
             values().firstOrNull { it.name.equals(name?.trim(), ignoreCase = true) } ?: GENERAL
 
+        /** Built-in label, or the user's own rule name (e.g. "Birthday") when it is not a built-in. */
+        fun labelFor(name: String?): String {
+            val builtIn = values().firstOrNull { it.name.equals(name?.trim(), ignoreCase = true) }
+            return builtIn?.label ?: name?.trim().orEmpty().ifBlank { GENERAL.label }
+        }
+
+        fun isBuiltIn(name: String?): Boolean =
+            values().any { it.name.equals(name?.trim(), ignoreCase = true) }
+
         fun defaultBuffers(): Map<EventCategory, Int> =
             values().associateWith { it.defaultBufferMins }
     }
@@ -61,4 +70,8 @@ data class ReminderEvent(
     val categoryEnum: EventCategory get() = EventCategory.fromName(category)
     val priorityEnum: Priority get() = Priority.fromName(priority)
     val hasAlarm: Boolean get() = alarmTimestamp > 0L
+
+    /** Shown in the UI: built-in label or the user's custom rule name. */
+    val categoryLabel: String get() = EventCategory.labelFor(category)
+    val isCustomCategory: Boolean get() = !EventCategory.isBuiltIn(category)
 }

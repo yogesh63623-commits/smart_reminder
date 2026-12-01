@@ -17,17 +17,14 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * Fires when an exact alarm goes off: looping alarm sound with a Dismiss action (see AlarmRingService).
- * Also re-arms all pending alarms after reboot / exact-alarm permission changes.
+ * Fires when an exact alarm goes off: starts [AlarmRingService] (looping sound + full-screen alarm
+ * screen). Also re-arms all pending alarms after reboot / exact-alarm permission changes.
  */
 class AlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             AlarmScheduler.ACTION_ALARM -> handleAlarm(context, intent)
-            AlarmRingService.ACTION_DISMISS -> context.startService(
-                Intent(context, AlarmRingService::class.java).setAction(AlarmRingService.ACTION_DISMISS)
-            )
             Intent.ACTION_BOOT_COMPLETED,
             AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> rescheduleAll(context)
         }
@@ -49,32 +46,36 @@ class AlarmReceiver : BroadcastReceiver() {
 
     private fun handleAlarm(context: Context, intent: Intent) {
         val app = context.applicationContext
-        val id = intent.getLongExtra(AlarmScheduler.EXTRA_ID, 0L)
-        val title = intent.getStringExtra(AlarmScheduler.EXTRA_TITLE) ?: "Reminder"
-        val category = EventCategory.fromName(intent.getStringExtra(AlarmScheduler.EXTRA_CATEGORY))
+        val categoryName = intent.getStringExtra(AlarmScheduler.EXTRA_CATEGORY) ?: EventCategory.GENERAL.name
         val eventTs = intent.getLongExtra(AlarmScheduler.EXTRA_EVENT_TS, 0L)
         val details = intent.getStringExtra(AlarmScheduler.EXTRA_DETAILS).orEmpty()
+        val label = EventCategory.labelFor(categoryName)
 
         val timeText = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
             .format(Instant.ofEpochMilli(eventTs).atZone(ZoneId.systemDefault()))
         val line = buildString {
-            append(if (eventTs > 0) "${category.label} at $timeText" else category.label)
+            append(if (eventTs > 0) "$label at $timeText" else label)
             if (details.isNotBlank()) append(" · $details")
         }
 
-        val ring = Intent(app, AlarmRingService::class.java)
-            .putExtra(AlarmScheduler.EXTRA_ID, id)
-            .putExtra(AlarmScheduler.EXTRA_TITLE, title)
-            .putExtra(AlarmRingService.EXTRA_LINE, line)
+        val ring = RingData(
+            id = intent.getLongExtra(AlarmScheduler.EXTRA_ID, 0L),
+            title = intent.getStringExtra(AlarmScheduler.EXTRA_TITLE) ?: "Reminder",
+            line = line,
+            fireTs = System.currentTimeMillis(),
+            category = categoryName,
+            priority = intent.getStringExtra(AlarmScheduler.EXTRA_PRIORITY) ?: "STANDARD",
+            eventTs = eventTs,
+            details = details
+        )
+
         try {
-            ContextCompat.startForegroundService(app, ring)
+            ContextCompat.startForegroundService(app, ring.putInto(Intent(app, AlarmRingService::class.java)))
         } catch (e: Exception) {
-            // Service start refused: fall back to a loud, non-looping heads-up notification.
-            AlarmRingService.ensureChannel(app)
+            // Service start refused: fall back to a loud full-screen notification (no looping sound).
             try {
-                NotificationManagerCompat.from(app).notify(
-                    id.toInt(), AlarmRingService.buildNotification(app, id.toInt(), title, line, ongoing = false)
-                )
+                NotificationManagerCompat.from(app)
+                    .notify(ring.id.toInt(), AlarmRingService.buildNotification(app, ring, ongoing = false))
             } catch (_: SecurityException) { }
         }
     }
