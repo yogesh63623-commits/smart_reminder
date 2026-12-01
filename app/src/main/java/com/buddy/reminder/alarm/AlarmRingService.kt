@@ -15,6 +15,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.core.app.NotificationCompat
@@ -94,6 +95,7 @@ class AlarmRingService : Service() {
             // Foreground start refused: still show the alert.
             getSystemService(NotificationManager::class.java).notify(notifId, notification)
         }
+        acquireWakeLock()
         startSound()
         handler.removeCallbacksAndMessages(null)
         handler.postDelayed({ stopRinging(notifId) }, MAX_RING_MS)
@@ -118,6 +120,22 @@ class AlarmRingService : Service() {
             } catch (_: Exception) { }
         }
         stopRinging(ring.id.toInt())
+    }
+
+    private var wakeLock: PowerManager.WakeLock? = null
+
+    private fun acquireWakeLock() {
+        try {
+            wakeLock?.takeIf { it.isHeld }?.release()
+            wakeLock = (getSystemService(Context.POWER_SERVICE) as PowerManager)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "jarvis:alarm")
+                .apply { acquire(MAX_RING_MS + 5_000L) }
+        } catch (_: Exception) { }
+    }
+
+    private fun releaseWakeLock() {
+        try { wakeLock?.takeIf { it.isHeld }?.release() } catch (_: Exception) { }
+        wakeLock = null
     }
 
     private fun startSound() {
@@ -161,6 +179,7 @@ class AlarmRingService : Service() {
     private fun stopRinging(notifId: Int) {
         handler.removeCallbacksAndMessages(null)
         stopSound()
+        releaseWakeLock()
         mutableRinging.value = false
         if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE)
         else @Suppress("DEPRECATION") stopForeground(true)
@@ -171,6 +190,7 @@ class AlarmRingService : Service() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         stopSound()
+        releaseWakeLock()
         mutableRinging.value = false
         super.onDestroy()
     }
@@ -210,7 +230,8 @@ class AlarmRingService : Service() {
             )
 
         fun buildNotification(ctx: Context, ring: RingData, ongoing: Boolean): Notification {
-            ensureChannel(ctx)
+            val channel = if (ongoing) { ensureChannel(ctx); CHANNEL_ID }
+            else { AlarmReceiver.ensureLoudChannel(ctx); AlarmReceiver.LOUD_CHANNEL_ID }
             val screen = PendingIntent.getActivity(
                 ctx, ring.id.toInt(),
                 ring.putInto(Intent(ctx, AlarmRingActivity::class.java))
@@ -218,7 +239,7 @@ class AlarmRingService : Service() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             val text = ring.line.ifBlank { "Reminder" }
-            return NotificationCompat.Builder(ctx, CHANNEL_ID)
+            return NotificationCompat.Builder(ctx, channel)
                 .setSmallIcon(android.R.drawable.ic_popup_reminder)
                 .setContentTitle(ring.title)
                 .setContentText(text)

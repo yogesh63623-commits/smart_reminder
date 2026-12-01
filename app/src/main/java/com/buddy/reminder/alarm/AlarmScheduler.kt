@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import com.buddy.reminder.MainActivity
 import com.buddy.reminder.data.ReminderEvent
 
 object AlarmScheduler {
@@ -18,23 +19,22 @@ object AlarmScheduler {
     const val EXTRA_DETAILS = "event_details"
 
     /**
-     * Schedules an exact, Doze-safe alarm at alarmTimestamp.
-     * Returns true if it was exact; false if exact-alarm permission is missing
-     * (API 31+) and an inexact-but-still-Doze-safe alarm was used instead.
+     * Schedules the reminder with AlarmManager.setAlarmClock: the system treats it like a real alarm
+     * clock, so it fires on time even in Doze / with the screen off, needs no exact-alarm permission,
+     * and shows the alarm icon in the status bar. Falls back to setAndAllowWhileIdle only if the
+     * system refuses it. Returns true when the exact alarm-clock path was used.
      */
     fun schedule(context: Context, event: ReminderEvent): Boolean {
         if (!event.hasAlarm || event.isDone) return false
         val am = context.getSystemService(AlarmManager::class.java) ?: return false
         val pi = pendingIntent(context, event)
-
-        val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+        val showApp = PendingIntent.getActivity(
+            context, 0, Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         return try {
-            if (canExact) {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, event.alarmTimestamp, pi)
-            } else {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, event.alarmTimestamp, pi)
-            }
-            canExact
+            am.setAlarmClock(AlarmManager.AlarmClockInfo(event.alarmTimestamp, showApp), pi)
+            true
         } catch (e: SecurityException) {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, event.alarmTimestamp, pi)
             false

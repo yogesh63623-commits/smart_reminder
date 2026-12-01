@@ -1,6 +1,12 @@
 package com.buddy.reminder.alarm
 
 import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.media.AudioAttributes
+import android.media.RingtoneManager
+import android.os.Build
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -21,6 +27,31 @@ import java.util.Locale
  * screen). Also re-arms all pending alarms after reboot / exact-alarm permission changes.
  */
 class AlarmReceiver : BroadcastReceiver() {
+
+    companion object {
+        /** Used only when the ringing service cannot start: a loud alarm-stream notification. */
+        const val LOUD_CHANNEL_ID = "jarvis_alarm_loud"
+
+        fun ensureLoudChannel(context: Context) {
+            if (Build.VERSION.SDK_INT < 26) return
+            val nm = context.getSystemService(NotificationManager::class.java)
+            if (nm.getNotificationChannel(LOUD_CHANNEL_ID) != null) return
+            val attrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            nm.createNotificationChannel(
+                NotificationChannel(LOUD_CHANNEL_ID, "Alarm (backup)", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "Rings when a reminder is due"
+                    setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), attrs)
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 700, 500, 700, 500)
+                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                    setBypassDnd(true)
+                }
+            )
+        }
+    }
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
@@ -73,6 +104,7 @@ class AlarmReceiver : BroadcastReceiver() {
             ContextCompat.startForegroundService(app, ring.putInto(Intent(app, AlarmRingService::class.java)))
         } catch (e: Exception) {
             // Service start refused: fall back to a loud full-screen notification (no looping sound).
+            ensureLoudChannel(app)
             try {
                 NotificationManagerCompat.from(app)
                     .notify(ring.id.toInt(), AlarmRingService.buildNotification(app, ring, ongoing = false))
